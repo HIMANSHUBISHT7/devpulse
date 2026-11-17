@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import practice
+from app import daily, practice
 from app.api import router
 from app.config import get_settings
 from app.db import create_all
@@ -18,6 +18,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="DevPulse AI", version="0.1.0", lifespan=lifespan)
 app.include_router(router)
 app.include_router(practice.router)
+app.include_router(daily.router)
 
 
 @app.get("/health")
