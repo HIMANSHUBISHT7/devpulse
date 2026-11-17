@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app import daily, practice
 from app.api import router
@@ -16,6 +17,12 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="DevPulse AI", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],  # local dev only; tighten per deployment
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 app.include_router(router)
 app.include_router(practice.router)
 app.include_router(daily.router)
