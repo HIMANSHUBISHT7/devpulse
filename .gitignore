@@ -13,3 +13,4 @@ dist/
 .DS_Store
 *.db
 docker compose up -d.txt
+repos/
