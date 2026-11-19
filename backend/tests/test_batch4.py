@@ -109,3 +109,12 @@ def test_skills_upsert_and_gaps(client):
     g = client.get("/skills/gaps", headers=h).json()["gaps"]
     assert "Python" not in [x["skill"] for x in g] and len(g) > 5
     assert client.put("/skills", json={"name": "X", "level": 9}, headers=h).status_code == 422
+
+
+def test_plan_has_no_duplicate_activity_task():
+    quality = [{"id": "gh-quiet", "severity": "high", "text": "No public GitHub activity.",
+                "fix": "Ship one small, real improvement to a project this week."}]
+    plan = engine.build_plan(date(2026, 11, 19), [], quality, [], None)
+    titles = [t["title"] for t in plan]
+    assert len(titles) == len(set(titles))
+    assert sum("improvement" in t for t in titles) == 1

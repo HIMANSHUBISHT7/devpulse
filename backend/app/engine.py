@@ -87,7 +87,8 @@ def build_plan(
         tasks.append({"title": f"Learn and write notes on: {g['skill']} (45 min), then explain it "
                       "back in your own words", "track": "you", "minutes": 45,
                       "why": f"Skill gap: '{g['skill']}' ({g['category']}) is rated {g['level']}/5."})
-    if quality and any(q["id"] == "gh-quiet" for q in quality):
+    already = {q["id"] for q in picks}
+    if "gh-quiet" in {q["id"] for q in quality} and "gh-quiet" not in already:
         tasks.append({"title": "Make one real improvement in a project you understand "
                       "(bug fix, test, or README) and commit it", "track": "you", "minutes": 60,
                       "why": "No recent public GitHub activity."})
