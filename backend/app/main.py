@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import daily, practice
+from app import daily, practice, weekly
 from app.api import router
 from app.config import get_settings
 from app.db import create_all
@@ -26,6 +26,7 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(practice.router)
 app.include_router(daily.router)
+app.include_router(weekly.router)
 
 
 @app.get("/health")
