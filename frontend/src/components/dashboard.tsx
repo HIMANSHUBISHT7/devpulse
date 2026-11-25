@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Tracker } from "@/components/tracker";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -160,6 +161,7 @@ export function Dashboard() {
           ))}
         </ul>
       </div>
+      <Tracker call={call} />
     </section>
   );
 }

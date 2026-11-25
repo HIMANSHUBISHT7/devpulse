@@ -157,6 +157,14 @@ async def add_learning(body: LearnIn, owner: Owner = Depends(current_owner),
     return {"id": x.id, "status": x.status}
 
 
+@router.get("/learning")
+async def list_learning(_: Owner = Depends(current_owner),
+                        session: AsyncSession = Depends(get_session)):
+    rows = (await session.scalars(select(LearningItem).order_by(LearningItem.id))).all()
+    return [{"id": x.id, "title": x.title, "minutes": x.minutes, "status": x.status,
+             "notes": x.notes} for x in rows]
+
+
 @router.post("/learning/{item_id}/complete")
 async def complete_learning(item_id: int, body: LearnDoneIn, owner: Owner = Depends(current_owner),
                             session: AsyncSession = Depends(get_session)):

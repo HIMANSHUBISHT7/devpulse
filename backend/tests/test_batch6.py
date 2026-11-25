@@ -72,3 +72,10 @@ def test_learning_needs_real_notes_and_appears_in_report(client):
 
 def test_weekly_requires_auth(client):
     assert client.get("/reports/weekly").status_code == 401
+
+
+def test_learning_list(client):
+    h = auth(client)
+    client.post("/learning", json={"title": "LLM APIs", "minutes": 45}, headers=h)
+    items = client.get("/learning", headers=h).json()
+    assert [i["title"] for i in items] == ["LLM APIs"] and items[0]["status"] == "todo"
