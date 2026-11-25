@@ -108,3 +108,24 @@ def test_manual_only_platforms_refuse_verify(client):
 
 
 assert CREDS  # imported helper fixtures
+
+
+async def test_github_summary_counts_recent_pushes_not_events():
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime.now(UTC)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    repos = [
+        {"name": "new", "language": "Python", "fork": False, "description": "d",
+         "pushed_at": (now - timedelta(days=1)).strftime(fmt)},
+        {"name": "old", "language": "C", "fork": False, "description": "d",
+         "pushed_at": (now - timedelta(days=90)).strftime(fmt)},
+        {"name": "forky", "language": "C", "fork": True, "description": "d",
+         "pushed_at": now.strftime(fmt)},
+    ]
+
+    def h(req):
+        return httpx.Response(200, json=repos if req.url.path.endswith("/repos") else GH_USER)
+
+    s = await GitHubConnector(transport=mock(h)).summary("x")
+    assert s["recent_pushes"] == 1

@@ -11,7 +11,7 @@ GH = {
                 "public_repos": 2},
     "repos": [{"name": "Restro-Maker", "fork": False, "description": None},
               {"name": "fork-x", "fork": True, "description": None}],
-    "recent_public_events": 0,
+    "recent_pushes": 0,
 }
 
 
@@ -26,7 +26,7 @@ def test_profile_quality_flags_real_gaps_in_priority_order():
 def test_profile_quality_clean_profile_has_no_findings():
     ok = {"profile": {"login": "a", "name": "A", "bio": "x"},
           "repos": [{"name": "a", "fork": False, "description": "d"}],
-          "recent_public_events": 5}
+          "recent_pushes": 5}
     assert engine.profile_quality(ok) == []
 
 

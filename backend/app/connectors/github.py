@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from app.connectors.base import NotFound, ReadOnlyConnector, VerifyResult
 
 
@@ -19,7 +21,8 @@ class GitHubConnector(ReadOnlyConnector):
     async def summary(self, username: str) -> dict:
         user = await self._get(f"/users/{username}")
         repos = await self._get(f"/users/{username}/repos", per_page=100, sort="pushed")
-        events = await self._get(f"/users/{username}/events/public", per_page=100)
+        # pushed_at is live data; the public events feed lags by hours, so it is not used
+        cutoff = (datetime.now(UTC) - timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
         langs: dict[str, int] = {}
         for r in repos:
             if r.get("language") and not r.get("fork"):
@@ -32,5 +35,6 @@ class GitHubConnector(ReadOnlyConnector):
                 for r in repos
             ],
             "languages": langs,
-            "recent_public_events": len(events),
+            "recent_pushes": sum(
+                1 for r in repos if not r["fork"] and r["pushed_at"] >= cutoff),
         }

@@ -31,7 +31,7 @@ def profile_quality(github: dict) -> list[dict]:
         found.append({"id": "gh-desc", "severity": "medium",
                       "text": f"{len(undocumented)} original repos lack a description.",
                       "fix": "Add one-line descriptions to: " + ", ".join(undocumented[:5])})
-    if github.get("recent_public_events", 0) == 0:
+    if github.get("recent_pushes", 0) == 0:
         found.append({"id": "gh-quiet", "severity": "high",
                       "text": "No public GitHub activity in the recent window.",
                       "fix": "Ship one small, real improvement to a project this week."})
