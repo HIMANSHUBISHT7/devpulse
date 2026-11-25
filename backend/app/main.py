@@ -19,7 +19,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="DevPulse AI", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # local dev only; tighten per deployment
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],  # local dev only
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
