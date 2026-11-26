@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 
 from app import daily, practice, weekly
 from app.api import router
@@ -23,6 +25,13 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.exception_handler(IntegrityError)
+async def duplicate_record(_: Request, __: IntegrityError) -> JSONResponse:
+    return JSONResponse({"detail": "that record already exists"}, status_code=409)
+
+
 app.include_router(router)
 app.include_router(practice.router)
 app.include_router(daily.router)

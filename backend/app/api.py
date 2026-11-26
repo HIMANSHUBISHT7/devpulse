@@ -27,8 +27,9 @@ class Creds(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    platform: str
-    username: str
+    platform: str = Field(pattern=r"^[A-Za-z]{2,40}$")
+    # goes into platform API URL paths, so no slashes and no leading dot
+    username: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
     url: str | None = None
 
 

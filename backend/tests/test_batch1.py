@@ -73,3 +73,17 @@ def test_vault_wrong_key_fails(client, monkeypatch):
     config.get_settings.cache_clear()
     with pytest.raises(VaultError):
         decrypt_secret(ct)
+
+
+def test_duplicate_profile_is_409_not_500(client):
+    h = auth(client)
+    body = {"platform": "github", "username": "HIMANSHUBISHT7"}
+    assert client.post("/profiles", json=body, headers=h).status_code == 201
+    assert client.post("/profiles", json=body, headers=h).status_code == 409
+
+
+def test_profile_username_cannot_alter_api_paths(client):
+    h = auth(client)
+    for bad in ("../admin", "a/b", "..", "x?y=1", ""):
+        r = client.post("/profiles", json={"platform": "github", "username": bad}, headers=h)
+        assert r.status_code == 422, bad

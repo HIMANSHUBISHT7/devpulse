@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { type SyntheticEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tracker } from "@/components/tracker";
 
@@ -40,7 +40,11 @@ export function Dashboard() {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail ?? `HTTP ${r.status}`);
+    if (!r.ok) {
+      const { detail } = await r.json().catch(() => ({ detail: undefined }));
+      // validation errors (422) arrive as a list, everything else as a string
+      throw new Error(typeof detail === "string" ? detail : (detail?.[0]?.msg ?? `HTTP ${r.status}`));
+    }
     return r.json();
   }, [token]);
 
@@ -80,6 +84,17 @@ export function Dashboard() {
       setTasks((ts) => ts.map((x) => (x.id === t.id ? done : x)));
       await refresh();
     } catch (e) { setMsg(String(e)); }
+  }
+
+  async function addProfile(e: SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMsg("");
+    const form = e.currentTarget;
+    try {
+      await call("/profiles", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+      form.reset();
+      await refresh();
+    } catch (err) { setMsg(String(err)); }
   }
 
   async function verify(p: Profile) {
@@ -160,6 +175,11 @@ export function Dashboard() {
             </li>
           ))}
         </ul>
+        <form className="mt-2 flex flex-wrap gap-2" onSubmit={addProfile}>
+          <input className="rounded border p-1 text-sm" name="platform" aria-label="platform" placeholder="platform, e.g. github" required />
+          <input className="rounded border p-1 text-sm" name="username" aria-label="username" placeholder="username" required />
+          <Button size="sm" type="submit">Add profile</Button>
+        </form>
       </div>
       <Tracker call={call} />
     </section>
