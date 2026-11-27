@@ -77,6 +77,7 @@ export function Dashboard() {
   }
 
   async function complete(t: Task, by: "you" | "agent") {
+    setMsg("");
     try {
       const done = await call(`/daily/tasks/${t.id}/complete`, {
         method: "POST", body: JSON.stringify({ completed_by: by, evidence: evidence[t.id] ?? "" }),
@@ -98,6 +99,7 @@ export function Dashboard() {
   }
 
   async function verify(p: Profile) {
+    setMsg("");
     try { await call(`/profiles/${p.id}/verify`, { method: "POST" }); await refresh(); }
     catch (e) { setMsg(String(e)); }
   }
@@ -126,7 +128,7 @@ export function Dashboard() {
           Log out
         </Button>
       </div>
-      {msg && <p className="text-sm text-red-600">{msg}</p>}
+      {msg && <p role="alert" className="sticky top-0 z-10 bg-background py-2 text-sm text-red-600">{msg}</p>}
 
       <div>
         <h2 className="text-xl font-semibold">Today&apos;s plan</h2>

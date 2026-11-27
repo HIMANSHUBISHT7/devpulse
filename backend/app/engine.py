@@ -84,7 +84,7 @@ def build_plan(
         })
     if gaps:
         g = gaps[0]
-        tasks.append({"title": f"Learn and write notes on: {g['skill']} (45 min), then explain it "
+        tasks.append({"title": f"Learn and write notes on: {g['skill']}, then explain it "
                       "back in your own words", "track": "you", "minutes": 45,
                       "why": f"Skill gap: '{g['skill']}' ({g['category']}) is rated {g['level']}/5."})
     already = {q["id"] for q in picks}

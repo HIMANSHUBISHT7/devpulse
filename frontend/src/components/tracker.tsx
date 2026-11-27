@@ -35,7 +35,7 @@ export function Tracker({ call }: { call: Call }) {
 
   return (
     <div className="space-y-8">
-      {msg && <p className="text-sm text-red-600">{msg}</p>}
+      {msg && <p role="alert" className="sticky top-0 z-10 bg-background py-2 text-sm text-red-600">{msg}</p>}
 
       <div>
         <h2 className="text-xl font-semibold">Practice (self-reported)</h2>
@@ -45,7 +45,7 @@ export function Tracker({ call }: { call: Call }) {
         <div className="mt-2 flex flex-wrap gap-2">
           <input className={inp} value={f.platform} onChange={set("platform")} placeholder="platform" />
           {(["easy", "medium", "hard"] as const).map((k) => (
-            <input key={k} className={`${inp} w-20`} type="number" min={0} value={f[k]} onChange={set(k)} title={k} />))}
+            <label key={k} className="text-sm capitalize">{k} <input className={`${inp} w-20`} type="number" min={0} value={f[k]} onChange={set(k)} title={k} /></label>))}
           <input className={inp} value={f.evidence} onChange={set("evidence")} placeholder="evidence (link/note)" />
           <Button size="sm" onClick={() => run(() => call("/practice/snapshots", post({
             platform: f.platform, taken_on: new Date().toISOString().slice(0, 10),
@@ -58,7 +58,7 @@ export function Tracker({ call }: { call: Call }) {
         <p className="text-sm text-muted-foreground">Top gaps: {gaps.map((g) => `${g.skill} (${g.level})`).join(", ") || "none"}</p>
         <div className="mt-2 flex gap-2">
           <input className={inp} value={f.skill} onChange={set("skill")} placeholder="skill, e.g. Python" />
-          <input className={`${inp} w-16`} type="number" min={0} max={5} value={f.level} onChange={set("level")} />
+          <label className="text-sm">Level <input className={`${inp} w-16`} type="number" min={0} max={5} value={f.level} onChange={set("level")} /></label>
           <Button size="sm" onClick={() => run(() => call("/skills", { method: "PUT", body: JSON.stringify({ name: f.skill, level: +f.level }) }))}>Save</Button>
         </div>
       </div>
@@ -73,7 +73,7 @@ export function Tracker({ call }: { call: Call }) {
             }}>Complete</Button>}</li>))}</ul>
         <div className="mt-2 flex gap-2">
           <input className={inp} value={f.title} onChange={set("title")} placeholder="what will you study?" />
-          <input className={`${inp} w-20`} type="number" min={5} value={f.minutes} onChange={set("minutes")} />
+          <label className="text-sm">Minutes <input className={`${inp} w-20`} type="number" min={5} value={f.minutes} onChange={set("minutes")} /></label>
           <Button size="sm" onClick={() => run(() => call("/learning", post({ title: f.title, minutes: +f.minutes })))}>Add</Button>
         </div>
       </div>
