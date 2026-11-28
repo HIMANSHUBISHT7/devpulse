@@ -122,7 +122,7 @@ export function Dashboard() {
 
   return (
     <section className="mt-8 space-y-8">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button onClick={startToday}>Start today&apos;s task</Button>
         <Button variant="outline" onClick={() => { sessionStorage.removeItem("dp_token"); setToken(null); }}>
           Log out
@@ -170,7 +170,7 @@ export function Dashboard() {
         <h2 className="text-xl font-semibold">Profiles</h2>
         <ul className="mt-2 space-y-1 text-sm">
           {profiles.map((p) => (
-            <li key={p.id} className="flex items-center gap-3">
+            <li key={p.id} className="flex flex-wrap items-center gap-3">
               <span className="w-28">{p.platform}</span><span className="w-44">{p.username}</span>
               <span>{p.status}{p.status === "connected" ? ` (${p.source})` : ""}</span>
               <Button size="sm" variant="outline" onClick={() => verify(p)}>Verify</Button>
@@ -183,7 +183,7 @@ export function Dashboard() {
           <Button size="sm" type="submit">Add profile</Button>
         </form>
       </div>
-      <Tracker call={call} />
+      <Tracker call={call} changed={report} />
     </section>
   );
 }
