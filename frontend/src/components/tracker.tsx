@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 type Call = (path: string, init?: RequestInit) => Promise<any>;
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 const inp = "rounded border p-1 text-sm";
+// local date as YYYY-MM-DD; toISOString() is UTC and gives yesterday before 05:30 in India
+const today = () => new Date().toLocaleDateString("en-CA");
 
 type Cited = { title: string; cite: string };
 type Weekly = {
@@ -78,7 +80,7 @@ export function Tracker({ call, changed }: { call: Call; changed: unknown }) {
             <label key={k} className="text-sm capitalize">{k} <input className={`${inp} w-20`} type="number" min={0} value={f[k]} onChange={set(k)} title={k} /></label>))}
           <input className={inp} value={f.evidence} onChange={set("evidence")} placeholder="evidence (link/note)" />
           <Button size="sm" onClick={() => run(() => call("/practice/snapshots", post({
-            platform: f.platform, taken_on: new Date().toISOString().slice(0, 10),
+            platform: f.platform, taken_on: today(),
             easy: +f.easy, medium: +f.medium, hard: +f.hard, evidence: f.evidence || null })))}>Save snapshot</Button>
         </div>
       </div>
@@ -114,7 +116,7 @@ export function Tracker({ call, changed }: { call: Call; changed: unknown }) {
           <li key={c.id} className="flex flex-wrap items-center gap-2">{c.name} ({c.issuer}): {c.status}
             {c.status !== "earned" && <Button size="sm" variant="outline" onClick={() => {
               const url = window.prompt("Proof URL (required to mark earned)");
-              if (url) void run(() => call(`/certifications/${c.id}`, { method: "PUT", body: JSON.stringify({ status: "earned", credential_url: url, earned_on: new Date().toISOString().slice(0, 10) }) }));
+              if (url) void run(() => call(`/certifications/${c.id}`, { method: "PUT", body: JSON.stringify({ status: "earned", credential_url: url, earned_on: today() }) }));
             }}>Mark earned</Button>}</li>))}</ul>
         <div className="mt-2 flex flex-wrap gap-2">
           <input className={inp} value={f.cert} onChange={set("cert")} placeholder="certification name" />
