@@ -12,7 +12,4 @@ dist/
 *.log
 .DS_Store
 *.db
-docker compose up -d.txt
-repos/
-exports/
 tools/markers.local.txt
