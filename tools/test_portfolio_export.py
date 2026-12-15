@@ -53,3 +53,11 @@ def test_git_project_scans_only_tracked_files(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     subprocess.run(["git", "add", "a.py"], cwd=root, check=True)
     assert check(root)[2] == []
+
+
+def test_whatsapp_ids_and_international_numbers_are_blocked(tmp_path):
+    root = project(tmp_path, {"a.py": "jid = '" + "9" + "1" + "9876543210" + "@s.whatsapp.net'\n",
+                              "b.md": "call +44 7700900123 today\n", "c.py": "x = 1\n"})
+    found = {(k, w.split(":")[0]) for s, k, w in check(root)[2] if s == "BLOCK"}
+    assert ("whatsapp-id", "a.py") in found and ("intl-phone", "b.md") in found
+    assert not any(w == "c.py" for _, w in found)

@@ -34,6 +34,8 @@ BLOCK = {  # kind -> pattern
              r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b",
     "indian-phone": r"(?<![\d.])(?:\+91[- ]?)?[6-9]\d{4}[- ]?\d{5}(?![\d.])",
     "pan-number": r"\b[A-Z]{5}\d{4}[A-Z]\b",
+    "whatsapp-id": r"\b\d{10,15}@(?:s\.whatsapp\.net|g\.us|lid)\b",
+    "intl-phone": r"(?<![\w.])\+\d{1,3}[ -]?\d{6,12}\b|(?<!\d)91[6-9]\d{9}(?!\d)",
 }
 SECRET_ASSIGN = re.compile(r"""(?ix)\b(?:password|passwd|secret(?:_key)?|api[_-]?key|auth[_-]?token
                            |access[_-]?token)
