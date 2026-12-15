@@ -46,7 +46,10 @@ REVIEW = {
     "ip-address": r"(?<![\d.])(?!127\.0\.0\.1|0\.0\.0\.0)(?:\d{1,3}\.){3}\d{1,3}(?![\d.])",
     "aadhaar-like": r"(?<!\d)\d{4}\s\d{4}\s\d{4}(?!\d)",
 }
+# Generic words only. Put your own company and client names in tools/markers.local.txt (git-ignored,
+# one per line) or pass --markers FILE, so they never end up in this repository.
 DEFAULT_MARKERS = ["confidential", "internal use only", "proprietary"]
+LOCAL_MARKERS = Path(__file__).with_name("markers.local.txt")
 
 
 def project_files(root: Path):
@@ -123,8 +126,10 @@ def main(argv=None):
     ap.add_argument("--out", type=Path)
     ap.add_argument("--markers", type=Path, help="extra words to flag, one per line")
     args = ap.parse_args(argv)
-    markers = DEFAULT_MARKERS + ([m.strip() for m in args.markers.read_text("utf8").splitlines() if m.strip()]
-                                 if args.markers else [])
+    markers = list(DEFAULT_MARKERS)
+    for extra in (args.markers, LOCAL_MARKERS):
+        if extra and extra.exists():
+            markers += [m.strip() for m in extra.read_text("utf8").splitlines() if m.strip()]
     kept, skipped, findings, exported = run(args.project.resolve(), args.out, markers)
     print(f"{args.project.name}: {len(kept)} source files examined; "
           f"skipped {sum(skipped.values())} {skipped}")

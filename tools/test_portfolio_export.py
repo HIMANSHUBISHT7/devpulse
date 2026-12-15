@@ -41,8 +41,8 @@ def test_hardcoded_secret_flagged_but_placeholders_and_env_reads_are_not(tmp_pat
 
 
 def test_company_markers_and_local_paths_need_review(tmp_path):
-    root = project(tmp_path, {"a.py": "# built for ExampleCorp\nPATH = 'D:\\\\projects\\\\data'\n"})
-    found = {(s, k) for s, k, _ in check(root)[2]}
+    root = project(tmp_path, {"a.py": "# built for AcmeCorp\nPATH = 'D:\\\\projects\\\\data'\n"})
+    found = {(s, k) for s, k, _ in pe.run(root, None, ["acmecorp"])[2]}
     assert ("REVIEW", "company-marker") in found and ("REVIEW", "local-path") in found
 
 
