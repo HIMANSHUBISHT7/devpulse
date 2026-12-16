@@ -221,6 +221,17 @@ try:
             width = page.evaluate("document.documentElement.scrollWidth")
             assert width <= 375, f"page is {width}px wide on a 375px screen"
 
+        def s_dark():
+            def background():
+                return page.evaluate("getComputedStyle(document.body).backgroundColor")
+            light = background()
+            page.set_viewport_size({"width": 1100, "height": 900})
+            page.emulate_media(color_scheme="dark")
+            assert background() != light, "dark system setting did not change the page"
+            page.wait_for_timeout(500)  # let button colour transitions finish
+            page.screenshot(path=str(OUT / "dark.png"), full_page=True)
+            page.emulate_media(color_scheme="light")
+
         def s_relogin():
             button("Log out").click()
             login("Log in")
@@ -232,6 +243,7 @@ try:
         step("weekly report reflects today's records", s_weekly)
         page.screenshot(path=str(OUT / "dashboard.png"), full_page=True)
         step("no sideways scroll on a phone", s_phone)
+        step("dark theme follows the system", s_dark)
         step("log out and log in", s_relogin)
         browser.close()
 finally:

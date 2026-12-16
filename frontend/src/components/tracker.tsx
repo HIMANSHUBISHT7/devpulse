@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Call = (path: string, init?: RequestInit) => Promise<any>;
 const post = (body: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
-const inp = "rounded border p-1 text-sm";
 // local date as YYYY-MM-DD; toISOString() is UTC and gives yesterday before 05:30 in India
 const today = () => new Date().toLocaleDateString("en-CA");
 
@@ -50,12 +49,12 @@ export function Tracker({ call, changed }: { call: Call; changed: unknown }) {
   }
 
   return (
-    <div className="space-y-8">
-      {msg && <p role="alert" className="sticky top-0 z-10 bg-background py-2 text-sm text-red-600">{msg}</p>}
+    <div className="grid items-start gap-6 md:grid-cols-2">
+      {msg && <p role="alert" className="sticky top-0 z-10 bg-background py-2 text-sm text-destructive md:col-span-2">{msg}</p>}
 
       {week && (
-        <div>
-          <h2 className="text-xl font-semibold">Weekly report</h2>
+        <div className="card md:col-span-2">
+          <h2 className="text-lg font-semibold">Weekly report</h2>
           <p className="text-sm text-muted-foreground">{week.week}</p>
           <p className="text-sm">Tasks: {week.tasks.completed} of {week.tasks.planned} completed</p>
           <p className="text-sm"><b>You did:</b> {cited(week.tasks.you)}</p>
@@ -69,34 +68,34 @@ export function Tracker({ call, changed }: { call: Call; changed: unknown }) {
         </div>
       )}
 
-      <div>
-        <h2 className="text-xl font-semibold">Practice (self-reported)</h2>
+      <div className="card">
+        <h2 className="text-lg font-semibold">Practice (self-reported)</h2>
         <ul className="text-sm">{practice?.platforms.map((p) => (
           <li key={p.platform}>{p.platform}: {p.total} solved ({p.hard} hard) on {p.taken_on}
             {p.solved_since_previous !== null && ` (+${p.solved_since_previous} since previous)`}</li>))}</ul>
         <div className="mt-2 flex flex-wrap gap-2">
-          <input className={inp} value={f.platform} onChange={set("platform")} placeholder="platform" />
+          <input value={f.platform} onChange={set("platform")} placeholder="platform" />
           {(["easy", "medium", "hard"] as const).map((k) => (
-            <label key={k} className="text-sm capitalize">{k} <input className={`${inp} w-20`} type="number" min={0} value={f[k]} onChange={set(k)} title={k} /></label>))}
-          <input className={inp} value={f.evidence} onChange={set("evidence")} placeholder="evidence (link/note)" />
+            <label key={k} className="text-sm capitalize">{k} <input className="w-20" type="number" min={0} value={f[k]} onChange={set(k)} title={k} /></label>))}
+          <input value={f.evidence} onChange={set("evidence")} placeholder="evidence (link/note)" />
           <Button size="sm" onClick={() => run(() => call("/practice/snapshots", post({
             platform: f.platform, taken_on: today(),
             easy: +f.easy, medium: +f.medium, hard: +f.hard, evidence: f.evidence || null })))}>Save snapshot</Button>
         </div>
       </div>
 
-      <div>
-        <h2 className="text-xl font-semibold">Skills (self-rated 0-5)</h2>
+      <div className="card">
+        <h2 className="text-lg font-semibold">Skills (self-rated 0-5)</h2>
         <p className="text-sm text-muted-foreground">Top gaps: {gaps.map((g) => `${g.skill} (${g.level})`).join(", ") || "none"}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <input className={inp} value={f.skill} onChange={set("skill")} placeholder="skill, e.g. Python" />
-          <label className="text-sm">Level <input className={`${inp} w-16`} type="number" min={0} max={5} value={f.level} onChange={set("level")} /></label>
+          <input value={f.skill} onChange={set("skill")} placeholder="skill, e.g. Python" />
+          <label className="text-sm">Level <input className="w-16" type="number" min={0} max={5} value={f.level} onChange={set("level")} /></label>
           <Button size="sm" onClick={() => run(() => call("/skills", { method: "PUT", body: JSON.stringify({ name: f.skill, level: +f.level }) }))}>Save</Button>
         </div>
       </div>
 
-      <div>
-        <h2 className="text-xl font-semibold">Learning</h2>
+      <div className="card">
+        <h2 className="text-lg font-semibold">Learning</h2>
         <ul className="text-sm">{learning.map((l) => (
           <li key={l.id} className="flex flex-wrap items-center gap-2">{l.title} ({l.minutes} min): {l.status}
             {l.status === "todo" && <Button size="sm" variant="outline" onClick={() => {
@@ -104,14 +103,14 @@ export function Tracker({ call, changed }: { call: Call; changed: unknown }) {
               if (notes) void run(() => call(`/learning/${l.id}/complete`, post({ notes })));
             }}>Complete</Button>}</li>))}</ul>
         <div className="mt-2 flex flex-wrap gap-2">
-          <input className={inp} value={f.title} onChange={set("title")} placeholder="what will you study?" />
-          <label className="text-sm">Minutes <input className={`${inp} w-20`} type="number" min={5} value={f.minutes} onChange={set("minutes")} /></label>
+          <input value={f.title} onChange={set("title")} placeholder="what will you study?" />
+          <label className="text-sm">Minutes <input className="w-20" type="number" min={5} value={f.minutes} onChange={set("minutes")} /></label>
           <Button size="sm" onClick={() => run(() => call("/learning", post({ title: f.title, minutes: +f.minutes })))}>Add</Button>
         </div>
       </div>
 
-      <div>
-        <h2 className="text-xl font-semibold">Certifications</h2>
+      <div className="card">
+        <h2 className="text-lg font-semibold">Certifications</h2>
         <ul className="text-sm">{certs.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-2">{c.name} ({c.issuer}): {c.status}
             {c.status !== "earned" && <Button size="sm" variant="outline" onClick={() => {
@@ -119,8 +118,8 @@ export function Tracker({ call, changed }: { call: Call; changed: unknown }) {
               if (url) void run(() => call(`/certifications/${c.id}`, { method: "PUT", body: JSON.stringify({ status: "earned", credential_url: url, earned_on: today() }) }));
             }}>Mark earned</Button>}</li>))}</ul>
         <div className="mt-2 flex flex-wrap gap-2">
-          <input className={inp} value={f.cert} onChange={set("cert")} placeholder="certification name" />
-          <input className={inp} value={f.issuer} onChange={set("issuer")} placeholder="issuer" />
+          <input value={f.cert} onChange={set("cert")} placeholder="certification name" />
+          <input value={f.issuer} onChange={set("issuer")} placeholder="issuer" />
           <Button size="sm" onClick={() => run(() => call("/certifications", post({ name: f.cert, issuer: f.issuer })))}>Add</Button>
         </div>
       </div>
