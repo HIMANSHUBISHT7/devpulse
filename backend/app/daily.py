@@ -1,5 +1,6 @@
 """Skill tracker + 'Start today's task' workflow + daily report."""
 
+import asyncio
 from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,12 +11,14 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app import audit, connectors, engine
 from app.api import current_owner
-from app.connectors.base import ConnectorError
+from app.connectors.base import ConnectorError, RateLimited
 from app.db import Base, get_session
 from app.models import Owner, PlatformProfile
 from app.practice import PracticeSnapshot, summary
 
 router = APIRouter()
+# shortcut: guards one server process (how start.ps1 runs it); several workers would need a database lock
+_start_lock = asyncio.Lock()
 
 
 class Skill(Base):
@@ -81,14 +84,18 @@ async def gaps(_: Owner = Depends(current_owner), session: AsyncSession = Depend
 
 
 async def _github_quality(session: AsyncSession) -> list[dict]:
+    """[] means "checked, nothing to fix" or "no GitHub profile declared". A failed check raises, so a
+    GitHub outage or rate limit is never shown as a clean profile."""
     p = await session.scalar(select(PlatformProfile).where(PlatformProfile.platform == "github"))
     if p is None:
         return []
     conn = connectors.get_connector("github")
     try:
         return engine.profile_quality(await conn.summary(p.username))
-    except ConnectorError:
-        return []
+    except RateLimited as e:
+        raise HTTPException(429, f"GitHub rate limit reached, try again later ({e})") from e
+    except ConnectorError as e:
+        raise HTTPException(502, f"could not check GitHub: {e}") from e
     finally:
         await conn.aclose()
 
@@ -102,20 +109,22 @@ async def profile_quality(_: Owner = Depends(current_owner),
 @router.post("/daily/start", status_code=201)
 async def start_today(owner: Owner = Depends(current_owner),
                       session: AsyncSession = Depends(get_session)):
-    """'Start today's task': builds today's plan from recorded data. Idempotent per day."""
+    """'Start today's task': builds today's plan from recorded data. Idempotent per day.
+    If the GitHub check fails nothing is saved, so the plan is not frozen without its profile tasks."""
     today = date.today()
-    existing = (await session.scalars(select(DailyTask).where(DailyTask.day == today))).all()
-    if existing:
-        return {"day": today.isoformat(), "created": False, "tasks": [_t(t) for t in existing]}
-    practice = (await summary(owner, session))["platforms"]
-    last = await session.scalar(
-        select(PracticeSnapshot.taken_on).order_by(PracticeSnapshot.taken_on.desc()).limit(1))
-    known = {s.name: s.level for s in (await session.scalars(select(Skill))).all()}
-    plan = engine.build_plan(today, practice, await _github_quality(session),
-                             engine.skill_gaps(known), last)
-    rows = [DailyTask(day=today, owner_id=owner.id, **t) for t in plan]
-    session.add_all(rows)
-    await session.commit()
+    async with _start_lock:  # a double click must not store two plans for one day
+        existing = (await session.scalars(select(DailyTask).where(DailyTask.day == today))).all()
+        if existing:
+            return {"day": today.isoformat(), "created": False, "tasks": [_t(t) for t in existing]}
+        practice = (await summary(owner, session))["platforms"]
+        last = await session.scalar(
+            select(PracticeSnapshot.taken_on).order_by(PracticeSnapshot.taken_on.desc()).limit(1))
+        known = {s.name: s.level for s in (await session.scalars(select(Skill))).all()}
+        plan = engine.build_plan(today, practice, await _github_quality(session),
+                                 engine.skill_gaps(known), last)
+        rows = [DailyTask(day=today, owner_id=owner.id, **t) for t in plan]
+        session.add_all(rows)
+        await session.commit()
     await audit.record(session, owner.email, "daily.start", today.isoformat(),
                        {"tasks": len(rows)}, owner_id=owner.id)
     return {"day": today.isoformat(), "created": True, "tasks": [_t(t) for t in rows]}

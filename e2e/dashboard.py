@@ -29,6 +29,9 @@ DB = OUT / "e2e.db"
 LOG = OUT / "servers.log"
 WINDOWS = os.name == "nt"
 CI = bool(os.environ.get("CI"))
+# "Start today's task" asks GitHub about a declared github profile, and shared CI runners hit its
+# anonymous rate limit (which is now an error, not an empty answer), so CI declares a gitlab profile.
+PLATFORM = "gitlab" if CI else "github"
 
 # Checked before anything starts: if the real app already holds a port, we would be testing
 # (and writing to) the user's real database.
@@ -131,7 +134,7 @@ try:
         step("first-time setup", lambda: login("First-time setup"))
 
         def add_profile(user):
-            page.get_by_label("platform", exact=True).fill("github")
+            page.get_by_label("platform", exact=True).fill(PLATFORM)
             page.get_by_label("username", exact=True).fill(user)
             button("Add profile").click()
 
@@ -158,8 +161,11 @@ try:
         step("bad username shows readable error", s_bad)
 
         def s_plan():
-            button("Start today's task").click()
+            button("Start today's task").dblclick()  # a double click must not store two plans
             expect(button("I did this").first).to_be_visible()
+            planned = int(re.search(r"0 of ([1-9]\d*) completed", text(re.compile(r"0 of [1-9]\d* completed")).first
+                                    .inner_text()).group(1))
+            assert button("I did this").count() == planned, f"{planned} planned, plan on screen differs"
 
         def s_noevidence():
             button("I did this").first.click()

@@ -4,7 +4,8 @@ import { type SyntheticEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tracker } from "@/components/tracker";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// 8001, not 8000: another local project listens on 8000 and would receive the login password.
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8001";
 
 type Task = {
   id: number; title: string; track: "you" | "agent"; minutes: number; why: string;
@@ -21,6 +22,7 @@ export function Dashboard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
+  const [starting, setStarting] = useState(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [report, setReport] = useState<Report | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -72,8 +74,10 @@ export function Dashboard() {
 
   async function startToday() {
     setMsg("");
+    setStarting(true);
     try { setTasks((await call("/daily/start", { method: "POST" })).tasks); await refresh(); }
     catch (e) { setMsg(String(e)); }
+    finally { setStarting(false); }
   }
 
   async function complete(t: Task, by: "you" | "agent") {
@@ -123,7 +127,7 @@ export function Dashboard() {
   return (
     <section className="mt-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button size="lg" onClick={startToday}>Start today&apos;s task</Button>
+        <Button size="lg" disabled={starting} onClick={startToday}>Start today&apos;s task</Button>
         <Button variant="ghost" onClick={() => { sessionStorage.removeItem("dp_token"); setToken(null); }}>
           Log out
         </Button>
