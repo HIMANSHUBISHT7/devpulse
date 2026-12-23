@@ -23,6 +23,8 @@ async def record(
     owner_id: int | None = None,
 ) -> None:
     session.add(
-        AuditLog(actor=actor, action=action, target=target, detail=redact(detail), owner_id=owner_id)
+        # cut to the column sizes: a long title must not fail the request it describes
+        AuditLog(actor=actor[:120], action=action, target=target and target[:200], detail=redact(detail),
+                 owner_id=owner_id)
     )
     await session.commit()

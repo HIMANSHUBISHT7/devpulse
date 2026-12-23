@@ -32,7 +32,7 @@ pytest, a Playwright browser test and GitHub Actions.
 ## Run it
 ```bash
 cp .env.example .env     # set POSTGRES_PASSWORD, and use the same value inside DATABASE_URL
-docker compose up -d     # PostgreSQL and Redis
+docker compose up -d     # PostgreSQL
 cd backend
 uv sync
 uv run python -c "import secrets; print(secrets.token_urlsafe(48))"   # -> APP_SECRET_KEY
@@ -54,8 +54,8 @@ uv run --no-project --with playwright==1.65.2 python e2e/dashboard.py   # browse
 
 ## Status and limits
 - The planner is rule-based. There is no AI layer yet.
-- Redis is provisioned but not used yet.
-- Single owner account; CORS is set for local development only.
+- Single owner account, for local use only: first-time setup is open to whoever reaches the port first, and the
+  login limit is kept in memory for one server process.
 - The dashboard is minimal.
 
 Built with an AI assistant (Claude Code); commits carry a co-author line where it contributed.

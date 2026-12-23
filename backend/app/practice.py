@@ -1,10 +1,10 @@
 """DSA / coding practice tracker. All data here is MANUAL (self-reported snapshots);
 it is labelled as such everywhere and never mixed with API-verified activity."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Date, DateTime, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
@@ -38,14 +38,22 @@ class PracticeSnapshot(Base):
 
 
 class SnapshotIn(BaseModel):
-    platform: str
+    platform: str = Field(max_length=40)
     taken_on: date
-    easy: int = Field(0, ge=0)
-    medium: int = Field(0, ge=0)
-    hard: int = Field(0, ge=0)
-    other: int = Field(0, ge=0)
-    rating: int | None = None
-    evidence: str | None = None
+    easy: int = Field(0, ge=0, le=100_000)
+    medium: int = Field(0, ge=0, le=100_000)
+    hard: int = Field(0, ge=0, le=100_000)
+    other: int = Field(0, ge=0, le=100_000)
+    rating: int | None = Field(None, ge=-100_000, le=100_000)
+    evidence: str | None = Field(None, max_length=500)
+
+    @field_validator("taken_on")
+    @classmethod
+    def not_in_the_future(cls, v: date) -> date:
+        # one day of slack: the browser's local date can be a day ahead of UTC
+        if v > datetime.now(UTC).date() + timedelta(days=1):
+            raise ValueError("taken_on is in the future")
+        return v
 
 
 def _out(s: PracticeSnapshot) -> dict:
@@ -75,7 +83,8 @@ async def summary(_: Owner = Depends(current_owner), session: AsyncSession = Dep
     out = []
     for snaps in by_platform.values():
         latest = snaps[-1]
-        delta = latest.total - snaps[-2].total if len(snaps) > 1 else None
+        # a corrected (lower) total is not negative progress
+        delta = max(0, latest.total - snaps[-2].total) if len(snaps) > 1 else None
         out.append({**_out(latest), "snapshots": len(snaps), "solved_since_previous": delta,
                     "hard_share": round(latest.hard / latest.total, 3) if latest.total else 0})
     return {"source": "manual (self-reported)", "platforms": out,

@@ -1,7 +1,7 @@
 """Pure, deterministic analysis logic (no I/O) so every output is testable and explainable.
 Every suggestion carries a `why` that points at the data it came from."""
 
-from datetime import date, datetime
+from datetime import date
 
 TARGET_SKILLS: dict[str, list[str]] = {
     "Fundamentals": ["Data Structures & Algorithms", "System Design", "SQL", "Git"],
@@ -76,7 +76,7 @@ def build_plan(
     for q in picks:
         agent_ok = q["id"] in agent_ids
         tasks.append({
-            "title": q["fix"],
+            "title": q["fix"][:300],  # column size; five long repo names can exceed it
             "track": "agent" if agent_ok else "you",
             "minutes": 30,
             "why": f"Profile check: {q['text']}"
@@ -109,7 +109,3 @@ def daily_report(tasks: list[dict]) -> dict:
         "needs_understanding": [t["title"] for t in done if t["completed_by"] == "agent"],
         "note": "Only items you or the agent marked complete (with evidence) are counted.",
     }
-
-
-def parse_dt(v: datetime | None) -> date | None:
-    return v.date() if v else None

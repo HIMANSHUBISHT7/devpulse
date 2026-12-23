@@ -80,12 +80,17 @@ class ReadOnlyConnector:
                 r.headers.get("x-ratelimit-remaining") == "0" or r.status_code == 429
             ):
                 ra = r.headers.get("retry-after")
-                raise RateLimited(float(ra) if ra else None)
+                raise RateLimited(float(ra) if ra and ra.isdigit() else None)  # may be a date
             if r.status_code >= 500:
                 raise Transient(f"{r.status_code} from {path}")
+            if r.status_code == 401 and self.authenticated:
+                raise ConnectorError("401: the stored token was rejected, add a new one")
             if r.status_code >= 400:
                 raise ConnectorError(f"{r.status_code} from {path}")
-            return r.json()
+            try:
+                return r.json()
+            except ValueError as e:
+                raise ConnectorError(f"answer from {path} is not JSON") from e
 
         return await attempt()
 

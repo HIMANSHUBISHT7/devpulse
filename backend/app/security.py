@@ -20,11 +20,10 @@ def _fernet() -> Fernet:
     key = get_settings().credential_encryption_key
     if not key:
         raise VaultError("CREDENTIAL_ENCRYPTION_KEY is not configured")
-    return Fernet(key.encode())
-
-
-def generate_key() -> str:
-    return Fernet.generate_key().decode()
+    try:
+        return Fernet(key.encode())
+    except ValueError as e:
+        raise VaultError("CREDENTIAL_ENCRYPTION_KEY is not a valid Fernet key") from e
 
 
 def encrypt_secret(plaintext: str) -> bytes:

@@ -1,3 +1,5 @@
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
@@ -19,6 +21,10 @@ from app.security import (
 
 router = APIRouter()
 bearer = HTTPBearer(auto_error=False)
+MAX_FAILED_LOGINS, LOGIN_WINDOW = 10, 300  # attempts, seconds
+# shortcut: kept in memory for one server process and all callers together; a public server needs
+# a shared, per-address limit
+_failed_logins: list[float] = []
 
 
 class Creds(BaseModel):
@@ -30,13 +36,13 @@ class ProfileIn(BaseModel):
     platform: str = Field(pattern=r"^[A-Za-z]{2,40}$")
     # goes into platform API URL paths, so no slashes and no leading dot
     username: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
-    url: str | None = None
+    url: str | None = Field(None, max_length=500)
 
 
 class CredentialIn(BaseModel):
-    platform: str
-    label: str
-    scopes: str | None = None
+    platform: str = Field(max_length=40)
+    label: str = Field(max_length=80)
+    scopes: str | None = Field(None, max_length=255)
     secret: str = Field(min_length=1)
 
 
@@ -65,10 +71,16 @@ async def setup(body: Creds, session: AsyncSession = Depends(get_session)):
 
 @router.post("/auth/login")
 async def login(body: Creds, session: AsyncSession = Depends(get_session)):
+    now = time.monotonic()
+    _failed_logins[:] = [t for t in _failed_logins if now - t < LOGIN_WINDOW]
+    if len(_failed_logins) >= MAX_FAILED_LOGINS:
+        raise HTTPException(429, "too many failed logins, try again in a few minutes")
+    _failed_logins.append(now)  # counted before the check, so parallel guesses cannot slip past
     owner = await session.scalar(select(Owner).where(Owner.email == body.email))
     if owner is None or not verify_password(body.password, owner.password_hash):
         await audit.record(session, body.email, "auth.login_failed")
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "invalid credentials")
+    _failed_logins.clear()
     await audit.record(session, body.email, "auth.login", owner_id=owner.id)
     return {"access_token": create_access_token(str(owner.id)), "token_type": "bearer"}
 
@@ -100,6 +112,13 @@ async def add_profile(
     return {"id": p.id, "status": p.status}
 
 
+async def stored_token(session: AsyncSession, platform: str) -> str | None:
+    """The newest token stored for a platform, or None."""
+    cred = await session.scalar(select(Credential).where(Credential.platform == platform)
+                                .order_by(Credential.id.desc()).limit(1))
+    return decrypt_secret(cred.ciphertext) if cred else None
+
+
 @router.post("/profiles/{profile_id}/verify")
 async def verify_profile(
     profile_id: int,
@@ -112,9 +131,7 @@ async def verify_profile(
         raise HTTPException(404, "profile not found")
     if p.platform in connectors.MANUAL_ONLY:
         raise HTTPException(422, f"{p.platform} has no supported API: use manual import")
-    cred = await session.scalar(select(Credential).where(Credential.platform == p.platform))
-    token = decrypt_secret(cred.ciphertext) if cred else None
-    conn = connectors.get_connector(p.platform, token)
+    conn = connectors.get_connector(p.platform, await stored_token(session, p.platform))
     if conn is None:
         raise HTTPException(422, f"no connector for {p.platform} yet")
     try:

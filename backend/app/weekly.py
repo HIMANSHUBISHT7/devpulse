@@ -6,7 +6,7 @@ proof URL; learning items can only be completed with notes (evidence of actual s
 from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field, HttpUrl, field_validator
 from sqlalchemy import Date, DateTime, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
@@ -46,8 +46,8 @@ class LearningItem(Base):
 
 
 class CertIn(BaseModel):
-    name: str
-    issuer: str
+    name: str = Field(max_length=200)
+    issuer: str = Field(max_length=120)
 
 
 class CertStatusIn(BaseModel):
@@ -55,15 +55,22 @@ class CertStatusIn(BaseModel):
     credential_url: HttpUrl | None = None
     earned_on: date | None = None
 
+    @field_validator("credential_url")
+    @classmethod
+    def fits_the_column(cls, v: HttpUrl | None) -> HttpUrl | None:
+        if v and len(str(v)) > 500:  # the stored form, after escaping
+            raise ValueError("credential_url is longer than 500 characters")
+        return v
+
 
 class LearnIn(BaseModel):
-    title: str
-    url: str | None = None
+    title: str = Field(max_length=300)
+    url: str | None = Field(None, max_length=500)
     minutes: int = Field(30, ge=5, le=600)
 
 
 class LearnDoneIn(BaseModel):
-    notes: str = Field(min_length=20, description="what you learned, in your own words")
+    notes: str = Field(min_length=20, max_length=2000, description="what you learned, in your own words")
 
 
 def weekly_report(week_end: date, tasks: list[dict], snapshots: list[dict],
@@ -87,7 +94,8 @@ def weekly_report(week_end: date, tasks: list[dict], snapshots: list[dict],
         base = before[-1] if before else (inside[0] if len(inside) > 1 else None)
         practice.append({
             "platform": plat, "latest_total": inside[-1]["total"],
-            "solved_this_week": inside[-1]["total"] - base["total"] if base else None,
+            # a corrected (lower) total is not negative progress
+            "solved_this_week": max(0, inside[-1]["total"] - base["total"]) if base else None,
             "cites": [f"snapshot#{s['id']}" for s in inside], "source": "manual (self-reported)"})
     learned = [x for x in learning if x["status"] == "done" and x["completed_on"]
                and inwin(x["completed_on"])]
@@ -171,6 +179,8 @@ async def complete_learning(item_id: int, body: LearnDoneIn, owner: Owner = Depe
     x = await session.get(LearningItem, item_id)
     if x is None:
         raise HTTPException(404, "learning item not found")
+    if x.status == "done":
+        raise HTTPException(409, "this learning item is already done")
     x.status, x.notes, x.completed_on = "done", body.notes, date.today()
     await session.commit()
     await audit.record(session, owner.email, "learning.complete", str(x.id), owner_id=owner.id)
